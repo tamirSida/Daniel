@@ -1,0 +1,1163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CalorieSnap Command Center</title>
+  <style>
+    :root {
+      --primary: #FF6B35;
+      --primary-dark: #E55A25;
+      --primary-light: #FF8C5A;
+      --secondary: #2D3748;
+      --bg: #0F1117;
+      --surface: #1A1D27;
+      --surface2: #22263A;
+      --border: #2D3154;
+      --text: #E2E8F0;
+      --text-muted: #718096;
+      --green: #48BB78;
+      --red: #FC8181;
+      --yellow: #F6E05E;
+      --blue: #63B3ED;
+      --purple: #B794F4;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    /* ── TOP BAR ── */
+    .topbar {
+      background: linear-gradient(135deg, #1A1D27 0%, #12141E 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 0 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 64px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(12px);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .logo-icon {
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(135deg, var(--primary) 0%, #FF4500 100%);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      box-shadow: 0 4px 15px rgba(255, 107, 53, 0.35);
+    }
+
+    .logo-text {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .logo-text span:first-child {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      color: var(--text);
+    }
+
+    .logo-text span:last-child {
+      font-size: 10px;
+      font-weight: 500;
+      letter-spacing: 1.5px;
+      text-transform: uppercase;
+      color: var(--primary);
+    }
+
+    .topbar-right {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .repo-badge {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      text-decoration: none;
+      transition: all .2s;
+    }
+
+    .repo-badge:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .conn-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: .3px;
+      border: 1px solid transparent;
+      transition: all .3s;
+    }
+
+    .conn-status.unknown {
+      background: rgba(113,128,150,.1);
+      border-color: rgba(113,128,150,.2);
+      color: var(--text-muted);
+    }
+
+    .conn-status.connected {
+      background: rgba(72,187,120,.12);
+      border-color: rgba(72,187,120,.3);
+      color: var(--green);
+    }
+
+    .conn-status.failed {
+      background: rgba(252,129,129,.12);
+      border-color: rgba(252,129,129,.3);
+      color: var(--red);
+    }
+
+    .conn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .conn-status.connected .conn-dot {
+      animation: pulse-green 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-green {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+
+    .token-area {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .token-input {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px;
+      color: var(--text);
+      font-size: 12px;
+      width: 200px;
+      outline: none;
+      transition: border-color .2s;
+    }
+
+    .token-input:focus { border-color: var(--primary); }
+    .token-input::placeholder { color: var(--text-muted); }
+
+    .btn-sm {
+      padding: 7px 14px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      transition: all .2s;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: white;
+    }
+
+    .btn-primary:hover { background: var(--primary-dark); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; transform: none; }
+
+    /* ── LAYOUT ── */
+    .layout {
+      display: grid;
+      grid-template-columns: 220px 1fr;
+      min-height: calc(100vh - 64px);
+    }
+
+    .sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 24px 0;
+    }
+
+    .sidebar-section {
+      padding: 0 16px;
+      margin-bottom: 28px;
+    }
+
+    .sidebar-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 1.2px;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding: 0 8px;
+      margin-bottom: 8px;
+    }
+
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-muted);
+      transition: all .15s;
+      margin-bottom: 2px;
+      border: none;
+      background: none;
+      width: 100%;
+      text-align: left;
+    }
+
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+
+    .nav-item.active {
+      background: rgba(255,107,53,.12);
+      color: var(--primary);
+    }
+
+    .nav-badge {
+      margin-left: auto;
+      background: var(--surface2);
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+
+    .nav-item.active .nav-badge {
+      background: rgba(255,107,53,.2);
+      color: var(--primary);
+    }
+
+    .stats-mini {
+      padding: 0 16px;
+    }
+
+    .stat-card-mini {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 8px;
+    }
+
+    .stat-card-mini .label {
+      font-size: 10px;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      margin-bottom: 4px;
+    }
+
+    .stat-card-mini .value {
+      font-size: 24px;
+      font-weight: 700;
+    }
+
+    /* ── MAIN CONTENT ── */
+    .main {
+      padding: 28px;
+      overflow-y: auto;
+    }
+
+    .page-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 24px;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.4px;
+    }
+
+    .page-subtitle {
+      font-size: 13px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    /* ── FILTER BAR ── */
+    .filter-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      transition: all .15s;
+    }
+
+    .filter-btn:hover { border-color: var(--text-muted); color: var(--text); }
+
+    .filter-btn.active { border-color: transparent; color: white; }
+    .filter-btn.active.all  { background: var(--primary); }
+    .filter-btn.active.open { background: var(--green); }
+    .filter-btn.active.closed { background: var(--text-muted); }
+    .filter-btn.active.bug  { background: var(--red); }
+    .filter-btn.active.enhancement { background: var(--blue); }
+
+    .search-box {
+      margin-left: auto;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 12px 7px 32px;
+      color: var(--text);
+      font-size: 12.5px;
+      outline: none;
+      width: 220px;
+      transition: border-color .2s;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' fill='%23718096' viewBox='0 0 16 16'%3E%3Cpath d='M11.742 10.344a6.5 6.5 0 1 0-1.397 1.398h-.001c.03.04.062.078.098.115l3.85 3.85a1 1 0 0 0 1.415-1.414l-3.85-3.85a1.007 1.007 0 0 0-.115-.1zM12 6.5a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: 10px center;
+    }
+
+    .search-box:focus { border-color: var(--primary); }
+    .search-box::placeholder { color: var(--text-muted); }
+
+    /* ── CREATE ISSUE PANEL ── */
+    .create-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 24px;
+      display: none;
+    }
+
+    .create-panel.open { display: block; }
+
+    .create-panel h3 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 16px;
+      color: var(--text);
+    }
+
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+    .form-col { display: flex; flex-direction: column; gap: 5px; }
+
+    .form-col label {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: .8px;
+      color: var(--text-muted);
+    }
+
+    .form-input, .form-select, .form-textarea {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 12px;
+      color: var(--text);
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color .2s;
+      width: 100%;
+      font-family: inherit;
+    }
+
+    .form-input:focus, .form-select:focus, .form-textarea:focus { border-color: var(--primary); }
+    .form-textarea { resize: vertical; min-height: 80px; }
+    .form-select option { background: var(--surface2); }
+
+    .form-actions {
+      display: flex;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .btn-cancel {
+      padding: 8px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-muted);
+      transition: all .2s;
+    }
+
+    .btn-cancel:hover { border-color: var(--text-muted); color: var(--text); }
+
+    .btn-create {
+      padding: 8px 22px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: var(--primary);
+      color: white;
+      transition: all .2s;
+    }
+
+    .btn-create:hover { background: var(--primary-dark); }
+    .btn-create:disabled { opacity: .5; cursor: not-allowed; }
+
+    /* ── ISSUE LIST ── */
+    .issues-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+
+    .issue-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      transition: background .15s;
+      cursor: pointer;
+      text-decoration: none;
+      color: inherit;
+    }
+
+    .issue-item:last-child { border-bottom: none; }
+    .issue-item:hover { background: var(--surface2); }
+
+    .issue-icon {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 2px;
+      font-size: 10px;
+    }
+
+    .issue-icon.open { border-color: var(--green); color: var(--green); }
+    .issue-icon.closed { border-color: var(--text-muted); color: var(--text-muted); }
+
+    .issue-body { flex: 1; min-width: 0; }
+
+    .issue-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text);
+      margin-bottom: 5px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .issue-title a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .issue-title a:hover { color: var(--primary); }
+
+    .label-chip {
+      display: inline-flex;
+      align-items: center;
+      border-radius: 12px;
+      padding: 2px 8px;
+      font-size: 10.5px;
+      font-weight: 600;
+      border: 1px solid transparent;
+    }
+
+    .issue-meta {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .issue-meta a {
+      color: var(--text-muted);
+      text-decoration: none;
+    }
+
+    .issue-meta a:hover { color: var(--primary); }
+
+    .issue-num { color: var(--text-muted); font-size: 12px; flex-shrink: 0; }
+
+    /* ── EMPTY / LOADING / ERROR ── */
+    .state-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 60px 20px;
+      color: var(--text-muted);
+      text-align: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+
+    .state-box .icon { font-size: 40px; margin-bottom: 14px; }
+    .state-box p { font-size: 14px; line-height: 1.5; }
+    .state-box .hint { font-size: 12px; margin-top: 6px; opacity: .7; }
+
+    .spinner {
+      width: 32px;
+      height: 32px;
+      border: 3px solid var(--border);
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin .7s linear infinite;
+      margin-bottom: 14px;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── TOAST ── */
+    #toast {
+      position: fixed;
+      bottom: 28px;
+      right: 28px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--primary);
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 13px;
+      max-width: 320px;
+      box-shadow: 0 8px 30px rgba(0,0,0,.4);
+      transform: translateY(80px);
+      opacity: 0;
+      transition: all .3s;
+      z-index: 1000;
+    }
+
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.error { border-left-color: var(--red); }
+    #toast.success { border-left-color: var(--green); }
+
+    /* ── PAGINATION ── */
+    .pagination {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 18px;
+    }
+
+    .page-btn {
+      padding: 6px 13px;
+      border-radius: 7px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      transition: all .15s;
+    }
+
+    .page-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .page-btn:disabled { opacity: .4; cursor: not-allowed; }
+    .page-btn.active { background: var(--primary); border-color: var(--primary); color: white; }
+
+    .page-info { font-size: 12px; color: var(--text-muted); }
+
+    /* ── HEADER ACTIONS ── */
+    .header-actions { display: flex; gap: 10px; align-items: center; }
+
+    .btn-new {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 16px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: none;
+      background: var(--primary);
+      color: white;
+      transition: all .2s;
+    }
+
+    .btn-new:hover { background: var(--primary-dark); transform: translateY(-1px); }
+
+    .btn-refresh {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: 9px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text-muted);
+      transition: all .2s;
+    }
+
+    .btn-refresh:hover { border-color: var(--text-muted); color: var(--text); }
+
+    .btn-refresh svg { transition: transform .4s; }
+    .btn-refresh.spinning svg { animation: spin .7s linear infinite; }
+
+    @media (max-width: 768px) {
+      .layout { grid-template-columns: 1fr; }
+      .sidebar { display: none; }
+      .token-input { width: 150px; }
+      .form-row { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── TOP BAR ── -->
+<header class="topbar">
+  <div class="logo">
+    <div class="logo-icon">🍎</div>
+    <div class="logo-text">
+      <span>CalorieSnap</span>
+      <span>Command Center</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <a href="https://github.com/DanielKilla1/Okhlan" target="_blank" class="repo-badge">
+      <svg width="14" height="14" fill="currentColor" viewBox="0 0 16 16">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.012 8.012 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+      </svg>
+      DanielKilla1/Okhlan
+    </a>
+    <div id="connStatus" class="conn-status unknown">
+      <div class="conn-dot"></div>
+      <span id="connLabel">No token</span>
+    </div>
+    <div class="token-area">
+      <input
+        type="password"
+        id="tokenInput"
+        class="token-input"
+        placeholder="GitHub token (repo scope)"
+        title="Personal Access Token with repo scope — required for private repos"
+      />
+      <button class="btn-sm btn-primary" onclick="saveToken()">Connect</button>
+    </div>
+  </div>
+</header>
+
+<!-- ── LAYOUT ── -->
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-section">
+      <div class="sidebar-label">Modules</div>
+      <button class="nav-item active" onclick="showModule('bugs')">
+        <svg width="15" height="15" fill="currentColor" viewBox="0 0 16 16">
+          <path d="M4.355.522a.5.5 0 0 1 .623.333l.291.956A4.979 4.979 0 0 1 8 1c1.007 0 1.946.298 2.731.811l.29-.956a.5.5 0 1 1 .957.29l-.41 1.352A4.985 4.985 0 0 1 13 6h.5a.5.5 0 0 0 .5-.5V5a.5.5 0 0 1 1 0v.5A1.5 1.5 0 0 1 13.5 7H13v1h1.5a.5.5 0 0 1 0 1H13v1h.5a1.5 1.5 0 0 1 1.5 1.5v.5a.5.5 0 1 1-1 0v-.5a.5.5 0 0 0-.5-.5H13a5 5 0 0 1-10 0h-.5a.5.5 0 0 0-.5.5v.5a.5.5 0 1 1-1 0v-.5A1.5 1.5 0 0 1 2.5 10H3V9H1.5a.5.5 0 0 1 0-1H3V7h-.5A1.5 1.5 0 0 1 1 5.5V5a.5.5 0 0 1 1 0v.5a.5.5 0 0 0 .5.5H3a4.985 4.985 0 0 1 1.432-3.503L4.02.856a.5.5 0 0 1 .334-.334z"/>
+        </svg>
+        Bug Tracker
+        <span class="nav-badge" id="openCount">–</span>
+      </button>
+    </div>
+
+    <div class="stats-mini" id="sidebarStats">
+      <div class="stat-card-mini">
+        <div class="label">Open Issues</div>
+        <div class="value" id="statOpen" style="color:var(--green)">–</div>
+      </div>
+      <div class="stat-card-mini">
+        <div class="label">Closed Issues</div>
+        <div class="value" id="statClosed" style="color:var(--text-muted)">–</div>
+      </div>
+      <div class="stat-card-mini">
+        <div class="label">Bug Labels</div>
+        <div class="value" id="statBugs" style="color:var(--red)">–</div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main" id="mainContent">
+
+    <!-- BUG TRACKER MODULE -->
+    <div id="module-bugs">
+
+      <div class="page-header">
+        <div>
+          <div class="page-title">Bug Tracker</div>
+          <div class="page-subtitle">GitHub Issues · DanielKilla1/Okhlan</div>
+        </div>
+        <div class="header-actions">
+          <button class="btn-refresh" id="refreshBtn" onclick="loadIssues()">
+            <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16">
+              <path fill-rule="evenodd" d="M8 3a5 5 0 1 0 4.546 2.914.5.5 0 0 1 .908-.417A6 6 0 1 1 8 2v1z"/>
+              <path d="M8 4.466V.534a.25.25 0 0 1 .41-.192l2.36 1.966c.12.1.12.284 0 .384L8.41 4.658A.25.25 0 0 1 8 4.466z"/>
+            </svg>
+            Refresh
+          </button>
+          <button class="btn-new" onclick="toggleCreatePanel()">
+            <svg width="13" height="13" fill="currentColor" viewBox="0 0 16 16">
+              <path d="M8 4a.5.5 0 0 1 .5.5v3h3a.5.5 0 0 1 0 1h-3v3a.5.5 0 0 1-1 0v-3h-3a.5.5 0 0 1 0-1h3v-3A.5.5 0 0 1 8 4z"/>
+            </svg>
+            New Issue
+          </button>
+        </div>
+      </div>
+
+      <!-- CREATE ISSUE PANEL -->
+      <div class="create-panel" id="createPanel">
+        <h3>Create New Issue</h3>
+        <div class="form-row">
+          <div class="form-col" style="grid-column: span 2;">
+            <label>Title *</label>
+            <input type="text" id="issueTitle" class="form-input" placeholder="Brief description of the issue…" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-col">
+            <label>Label</label>
+            <select id="issueLabel" class="form-select">
+              <option value="">No label</option>
+              <option value="bug">🐛 Bug</option>
+              <option value="enhancement">✨ Enhancement</option>
+            </select>
+          </div>
+          <div class="form-col">
+            <label>Priority</label>
+            <select id="issuePriority" class="form-select">
+              <option value="">No priority</option>
+              <option value="priority: high">🔴 High</option>
+              <option value="priority: medium">🟡 Medium</option>
+              <option value="priority: low">🟢 Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-col" style="grid-column: span 2;">
+            <label>Description</label>
+            <textarea id="issueBody" class="form-textarea" placeholder="Steps to reproduce, expected behavior, screenshots, etc."></textarea>
+          </div>
+        </div>
+        <div class="form-actions">
+          <button class="btn-cancel" onclick="toggleCreatePanel()">Cancel</button>
+          <button class="btn-create" id="createBtn" onclick="createIssue()">Create Issue</button>
+        </div>
+      </div>
+
+      <!-- FILTER BAR -->
+      <div class="filter-bar">
+        <button class="filter-btn active all"   data-filter="all"         onclick="setFilter('all',this)">All</button>
+        <button class="filter-btn open"          data-filter="open"        onclick="setFilter('open',this)">Open</button>
+        <button class="filter-btn closed"        data-filter="closed"      onclick="setFilter('closed',this)">Closed</button>
+        <button class="filter-btn bug"           data-filter="bug"         onclick="setFilter('bug',this)">🐛 Bug</button>
+        <button class="filter-btn enhancement"   data-filter="enhancement" onclick="setFilter('enhancement',this)">✨ Enhancement</button>
+        <input type="text" id="searchBox" class="search-box" placeholder="Search issues…" oninput="renderIssues()" />
+      </div>
+
+      <!-- ISSUES OUTPUT -->
+      <div id="issuesOutput">
+        <div class="state-box">
+          <div class="icon">🔌</div>
+          <p>Click <strong>Refresh</strong> to load issues from GitHub,<br/>or add a token and refresh to unlock write access.</p>
+        </div>
+      </div>
+
+      <!-- PAGINATION -->
+      <div class="pagination" id="paginationBar" style="display:none"></div>
+    </div>
+
+  </main>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+  const REPO_OWNER = 'DanielKilla1';
+  const REPO_NAME  = 'Okhlan';
+  const BASE_URL   = `https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}`;
+
+  let allIssues   = [];
+  let currentFilter = 'all';
+  let currentPage   = 1;
+  const PER_PAGE    = 20;
+  let token = localStorage.getItem('gh_token') || '';
+  if (token) {
+    document.getElementById('tokenInput').value = token;
+    setConnStatus('unknown', 'Verifying…');
+  }
+
+  // ── UTILITIES ────────────────────────────────────────────────────────────
+  function setConnStatus(state, msg) {
+    const el = document.getElementById('connStatus');
+    const lbl = document.getElementById('connLabel');
+    el.className = 'conn-status ' + state;
+    lbl.textContent = msg;
+  }
+
+  async function saveToken() {
+    token = document.getElementById('tokenInput').value.trim();
+    localStorage.setItem('gh_token', token);
+    if (!token) { setConnStatus('unknown', 'No token'); loadIssues(); return; }
+
+    setConnStatus('unknown', 'Checking…');
+    try {
+      const res = await fetch(`${BASE_URL}`, { headers: headers() });
+      if (res.status === 200) {
+        setConnStatus('connected', 'Connected ✓');
+        showToast('Connected to DanielKilla1/Okhlan', 'success');
+        loadIssues();
+      } else if (res.status === 401) {
+        setConnStatus('failed', 'Bad token');
+        showToast('Token rejected — check it has repo scope.', 'error');
+      } else if (res.status === 404) {
+        setConnStatus('failed', 'Repo not found');
+        showToast('Repo not found or token lacks access.', 'error');
+      } else {
+        setConnStatus('failed', `Error ${res.status}`);
+        showToast(`GitHub returned ${res.status}`, 'error');
+      }
+    } catch (e) {
+      setConnStatus('failed', 'Network error');
+      showToast('Network error — check your connection.', 'error');
+    }
+  }
+
+  function headers() {
+    const h = { Accept: 'application/vnd.github+json' };
+    if (token) h['Authorization'] = `Bearer ${token}`;
+    return h;
+  }
+
+  function showToast(msg, type = '') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'show ' + type;
+    clearTimeout(t._timer);
+    t._timer = setTimeout(() => t.className = '', 3200);
+  }
+
+  function labelStyle(name) {
+    const n = name.toLowerCase();
+    if (n === 'bug')               return 'background:rgba(252,129,129,.15);color:#FC8181;border-color:rgba(252,129,129,.35)';
+    if (n === 'enhancement')       return 'background:rgba(99,179,237,.15);color:#63B3ED;border-color:rgba(99,179,237,.35)';
+    if (n.includes('high'))        return 'background:rgba(252,129,129,.12);color:#FC8181;border-color:rgba(252,129,129,.25)';
+    if (n.includes('medium'))      return 'background:rgba(246,224,94,.12);color:#F6E05E;border-color:rgba(246,224,94,.25)';
+    if (n.includes('low'))         return 'background:rgba(72,187,120,.12);color:#48BB78;border-color:rgba(72,187,120,.25)';
+    if (n.includes('wontfix'))     return 'background:rgba(113,128,150,.12);color:#718096;border-color:rgba(113,128,150,.25)';
+    if (n.includes('duplicate'))   return 'background:rgba(113,128,150,.12);color:#718096;border-color:rgba(113,128,150,.25)';
+    if (n.includes('help wanted')) return 'background:rgba(183,148,244,.12);color:#B794F4;border-color:rgba(183,148,244,.25)';
+    const hue = [...name].reduce((a,c) => a + c.charCodeAt(0), 0) % 360;
+    return `background:hsla(${hue},60%,60%,.12);color:hsl(${hue},60%,70%);border-color:hsla(${hue},60%,60%,.25)`;
+  }
+
+  function timeAgo(dateStr) {
+    const diff = Date.now() - new Date(dateStr).getTime();
+    const mins = Math.floor(diff / 60000);
+    if (mins < 1)   return 'just now';
+    if (mins < 60)  return `${mins}m ago`;
+    const hrs = Math.floor(mins / 60);
+    if (hrs < 24)   return `${hrs}h ago`;
+    const days = Math.floor(hrs / 24);
+    if (days < 30)  return `${days}d ago`;
+    const months = Math.floor(days / 30);
+    return `${months}mo ago`;
+  }
+
+  // ── LOAD ISSUES ──────────────────────────────────────────────────────────
+  async function loadIssues() {
+    const refreshBtn = document.getElementById('refreshBtn');
+    refreshBtn.classList.add('spinning');
+    document.getElementById('issuesOutput').innerHTML = `
+      <div class="state-box"><div class="spinner"></div><p>Fetching issues…</p></div>`;
+    document.getElementById('paginationBar').style.display = 'none';
+
+    try {
+      // Fetch both open and closed in parallel
+      const [openRes, closedRes] = await Promise.all([
+        fetch(`${BASE_URL}/issues?state=open&per_page=100`, { headers: headers() }),
+        fetch(`${BASE_URL}/issues?state=closed&per_page=100`, { headers: headers() })
+      ]);
+
+      if (openRes.status === 401) { setConnStatus('failed', 'Bad token'); throw new Error('401 Unauthorized — token invalid or missing.'); }
+      if (openRes.status === 404) { setConnStatus('failed', 'No access'); throw new Error('404 — repo not found or token lacks repo scope.'); }
+      if (!openRes.ok) throw new Error(`GitHub API: ${openRes.status} ${openRes.statusText}`);
+
+      const openIssues   = await openRes.json();
+      const closedIssues = closedRes.ok ? await closedRes.json() : [];
+
+      // Filter out pull requests
+      const toIssue = arr => arr.filter(i => !i.pull_request);
+      allIssues = [...toIssue(openIssues), ...toIssue(closedIssues)];
+
+      setConnStatus('connected', 'Connected ✓');
+      updateStats();
+      currentPage = 1;
+      renderIssues();
+      showToast(`Loaded ${allIssues.length} issues`, 'success');
+    } catch (err) {
+      document.getElementById('issuesOutput').innerHTML = `
+        <div class="state-box">
+          <div class="icon">⚠️</div>
+          <p><strong>Could not load issues</strong></p>
+          <p class="hint">${err.message}</p>
+        </div>`;
+      showToast(err.message, 'error');
+    } finally {
+      refreshBtn.classList.remove('spinning');
+    }
+  }
+
+  // ── STATS ────────────────────────────────────────────────────────────────
+  function updateStats() {
+    const open   = allIssues.filter(i => i.state === 'open').length;
+    const closed = allIssues.filter(i => i.state === 'closed').length;
+    const bugs   = allIssues.filter(i => i.labels.some(l => l.name.toLowerCase() === 'bug')).length;
+
+    document.getElementById('statOpen').textContent   = open;
+    document.getElementById('statClosed').textContent = closed;
+    document.getElementById('statBugs').textContent   = bugs;
+    document.getElementById('openCount').textContent  = open;
+  }
+
+  // ── FILTER & RENDER ──────────────────────────────────────────────────────
+  function setFilter(f, btn) {
+    currentFilter = f;
+    currentPage   = 1;
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderIssues();
+  }
+
+  function getFilteredIssues() {
+    const query = (document.getElementById('searchBox').value || '').toLowerCase().trim();
+    return allIssues.filter(issue => {
+      const stateOk = currentFilter === 'all'
+        ? true
+        : currentFilter === 'open' || currentFilter === 'closed'
+          ? issue.state === currentFilter
+          : issue.labels.some(l => l.name.toLowerCase() === currentFilter);
+
+      const searchOk = !query || issue.title.toLowerCase().includes(query)
+        || (issue.body || '').toLowerCase().includes(query)
+        || issue.labels.some(l => l.name.toLowerCase().includes(query));
+
+      return stateOk && searchOk;
+    });
+  }
+
+  function renderIssues() {
+    const filtered = getFilteredIssues();
+    const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+    if (currentPage > totalPages) currentPage = totalPages;
+
+    const start = (currentPage - 1) * PER_PAGE;
+    const page  = filtered.slice(start, start + PER_PAGE);
+
+    const out = document.getElementById('issuesOutput');
+
+    if (filtered.length === 0) {
+      out.innerHTML = `
+        <div class="state-box">
+          <div class="icon">🔍</div>
+          <p>No issues match your filter.</p>
+        </div>`;
+      document.getElementById('paginationBar').style.display = 'none';
+      return;
+    }
+
+    out.innerHTML = `<div class="issues-list">${page.map(renderIssueRow).join('')}</div>`;
+    renderPagination(totalPages, filtered.length);
+  }
+
+  function renderIssueRow(issue) {
+    const isOpen = issue.state === 'open';
+    const icon   = isOpen ? '●' : '✓';
+    const labels = issue.labels.map(l =>
+      `<span class="label-chip" style="${labelStyle(l.name)}">${l.name}</span>`
+    ).join('');
+
+    return `
+    <a class="issue-item" href="${issue.html_url}" target="_blank" rel="noopener">
+      <div class="issue-icon ${issue.state}" title="${issue.state}">${icon}</div>
+      <div class="issue-body">
+        <div class="issue-title">
+          ${escapeHtml(issue.title)}
+          ${labels}
+        </div>
+        <div class="issue-meta">
+          <span>#${issue.number}</span>
+          <span>${isOpen ? 'Opened' : 'Closed'} ${timeAgo(isOpen ? issue.created_at : issue.closed_at)}</span>
+          ${issue.user ? `<span>by <a href="${issue.user.html_url}" target="_blank">${escapeHtml(issue.user.login)}</a></span>` : ''}
+          ${issue.comments ? `<span>💬 ${issue.comments}</span>` : ''}
+          <span class="gh-link">↗ View on GitHub</span>
+        </div>
+      </div>
+    </a>`;
+  }
+
+  function escapeHtml(s) {
+    return String(s)
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;')
+      .replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── PAGINATION ───────────────────────────────────────────────────────────
+  function renderPagination(totalPages, total) {
+    const bar = document.getElementById('paginationBar');
+    if (totalPages <= 1) { bar.style.display = 'none'; return; }
+
+    bar.style.display = 'flex';
+    const filtered = getFilteredIssues();
+
+    let html = `
+      <button class="page-btn" onclick="goPage(${currentPage-1})" ${currentPage===1?'disabled':''}>‹ Prev</button>`;
+
+    for (let p = 1; p <= totalPages; p++) {
+      if (p === 1 || p === totalPages || Math.abs(p - currentPage) <= 1) {
+        html += `<button class="page-btn ${p===currentPage?'active':''}" onclick="goPage(${p})">${p}</button>`;
+      } else if (Math.abs(p - currentPage) === 2) {
+        html += `<span class="page-info">…</span>`;
+      }
+    }
+
+    html += `
+      <button class="page-btn" onclick="goPage(${currentPage+1})" ${currentPage===totalPages?'disabled':''}>Next ›</button>
+      <span class="page-info">${total} issue${total!==1?'s':''}</span>`;
+
+    bar.innerHTML = html;
+  }
+
+  function goPage(p) {
+    currentPage = p;
+    renderIssues();
+    document.getElementById('mainContent').scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  // ── CREATE ISSUE ─────────────────────────────────────────────────────────
+  function toggleCreatePanel() {
+    const panel = document.getElementById('createPanel');
+    const isOpen = panel.classList.toggle('open');
+    if (isOpen && !token) {
+      showToast('⚠️ Add a GitHub token (with repo scope) to create issues.', 'error');
+    }
+  }
+
+  async function createIssue() {
+    if (!token) {
+      showToast('⚠️ GitHub token required to create issues. Add it in the top bar.', 'error');
+      return;
+    }
+
+    const title    = document.getElementById('issueTitle').value.trim();
+    const label    = document.getElementById('issueLabel').value;
+    const priority = document.getElementById('issuePriority').value;
+    const body     = document.getElementById('issueBody').value.trim();
+
+    if (!title) { showToast('⚠️ Title is required.', 'error'); return; }
+
+    const labels = [label, priority].filter(Boolean);
+    const btn = document.getElementById('createBtn');
+    btn.disabled = true;
+    btn.textContent = 'Creating…';
+
+    try {
+      const res = await fetch(`${BASE_URL}/issues`, {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, body: body || undefined, labels })
+      });
+
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || `HTTP ${res.status}`);
+      }
+
+      const newIssue = await res.json();
+      allIssues.unshift(newIssue);
+      updateStats();
+      currentPage = 1;
+
+      // Reset form
+      document.getElementById('issueTitle').value   = '';
+      document.getElementById('issueBody').value    = '';
+      document.getElementById('issueLabel').value   = '';
+      document.getElementById('issuePriority').value = '';
+      document.getElementById('createPanel').classList.remove('open');
+
+      // Switch to open filter to show new issue
+      setFilter('open', document.querySelector('[data-filter="open"]'));
+      showToast(`✓ Issue #${newIssue.number} created!`, 'success');
+    } catch (err) {
+      showToast(`Error: ${err.message}`, 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Create Issue';
+    }
+  }
+
+  // ── MODULE SWITCH (for future modules) ───────────────────────────────────
+  function showModule(name) {
+    document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+    document.querySelector(`[onclick="showModule('${name}')"]`).classList.add('active');
+  }
+
+  // Auto-load on start
+  loadIssues();
+</script>
+</body>
+</html>
