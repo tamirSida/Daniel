@@ -110,6 +110,54 @@
       color: var(--primary);
     }
 
+    .conn-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 20px;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: .3px;
+      border: 1px solid transparent;
+      transition: all .3s;
+    }
+
+    .conn-status.unknown {
+      background: rgba(113,128,150,.1);
+      border-color: rgba(113,128,150,.2);
+      color: var(--text-muted);
+    }
+
+    .conn-status.connected {
+      background: rgba(72,187,120,.12);
+      border-color: rgba(72,187,120,.3);
+      color: var(--green);
+    }
+
+    .conn-status.failed {
+      background: rgba(252,129,129,.12);
+      border-color: rgba(252,129,129,.3);
+      color: var(--red);
+    }
+
+    .conn-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
+    }
+
+    .conn-status.connected .conn-dot {
+      animation: pulse-green 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse-green {
+      0%, 100% { opacity: 1; }
+      50% { opacity: .4; }
+    }
+
     .token-area {
       display: flex;
       align-items: center;
@@ -633,13 +681,17 @@
       </svg>
       DanielKilla1/Okhlan
     </a>
+    <div id="connStatus" class="conn-status unknown">
+      <div class="conn-dot"></div>
+      <span id="connLabel">No token</span>
+    </div>
     <div class="token-area">
       <input
         type="password"
         id="tokenInput"
         class="token-input"
-        placeholder="GitHub token (for write)"
-        title="Personal Access Token with repo scope — needed to create issues"
+        placeholder="GitHub token (repo scope)"
+        title="Personal Access Token with repo scope — required for private repos"
       />
       <button class="btn-sm btn-primary" onclick="saveToken()">Connect</button>
     </div>
@@ -784,14 +836,45 @@
   let currentPage   = 1;
   const PER_PAGE    = 20;
   let token = localStorage.getItem('gh_token') || '';
-  if (token) document.getElementById('tokenInput').value = token;
+  if (token) {
+    document.getElementById('tokenInput').value = token;
+    setConnStatus('unknown', 'Verifying…');
+  }
 
   // ── UTILITIES ────────────────────────────────────────────────────────────
-  function saveToken() {
+  function setConnStatus(state, msg) {
+    const el = document.getElementById('connStatus');
+    const lbl = document.getElementById('connLabel');
+    el.className = 'conn-status ' + state;
+    lbl.textContent = msg;
+  }
+
+  async function saveToken() {
     token = document.getElementById('tokenInput').value.trim();
     localStorage.setItem('gh_token', token);
-    showToast(token ? '✓ Token saved — you can now create issues.' : 'Token cleared.', 'success');
-    loadIssues();
+    if (!token) { setConnStatus('unknown', 'No token'); loadIssues(); return; }
+
+    setConnStatus('unknown', 'Checking…');
+    try {
+      const res = await fetch(`${BASE_URL}`, { headers: headers() });
+      if (res.status === 200) {
+        setConnStatus('connected', 'Connected ✓');
+        showToast('Connected to DanielKilla1/Okhlan', 'success');
+        loadIssues();
+      } else if (res.status === 401) {
+        setConnStatus('failed', 'Bad token');
+        showToast('Token rejected — check it has repo scope.', 'error');
+      } else if (res.status === 404) {
+        setConnStatus('failed', 'Repo not found');
+        showToast('Repo not found or token lacks access.', 'error');
+      } else {
+        setConnStatus('failed', `Error ${res.status}`);
+        showToast(`GitHub returned ${res.status}`, 'error');
+      }
+    } catch (e) {
+      setConnStatus('failed', 'Network error');
+      showToast('Network error — check your connection.', 'error');
+    }
   }
 
   function headers() {
@@ -850,6 +933,8 @@
         fetch(`${BASE_URL}/issues?state=closed&per_page=100`, { headers: headers() })
       ]);
 
+      if (openRes.status === 401) { setConnStatus('failed', 'Bad token'); throw new Error('401 Unauthorized — token invalid or missing.'); }
+      if (openRes.status === 404) { setConnStatus('failed', 'No access'); throw new Error('404 — repo not found or token lacks repo scope.'); }
       if (!openRes.ok) throw new Error(`GitHub API: ${openRes.status} ${openRes.statusText}`);
 
       const openIssues   = await openRes.json();
@@ -859,6 +944,7 @@
       const toIssue = arr => arr.filter(i => !i.pull_request);
       allIssues = [...toIssue(openIssues), ...toIssue(closedIssues)];
 
+      setConnStatus('connected', 'Connected ✓');
       updateStats();
       currentPage = 1;
       renderIssues();
